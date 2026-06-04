@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>건강 지표 계산기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+<style>
+  :root{
+    --bg:#0E1812;
+    --bg2:#0A120D;
+    --surface:#15211B;
+    --surface2:#1A2820;
+    --cream:#ECE6D6;
+    --cream-dim:#C2C9BC;
+    --muted:#7E897C;
+    --gold:#CBA86B;
+    --gold-soft:#DCC393;
+    --gold-line:rgba(203,168,107,.22);
+    --line:rgba(236,230,214,.10);
+    --blue:#6E96A8;
+    --sage:#8FB89A;
+    --amber:#CDA64C;
+    --terra:#C98152;
+    --terra-deep:#B0573A;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Pretendard Variable','Pretendard',sans-serif;
+    font-weight:350;
+    background:var(--bg);
+    color:var(--cream);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    position:relative;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 15% 0%, rgba(143,184,154,.10), transparent 60%),
+      radial-gradient(ellipse 70% 60% at 90% 100%, rgba(203,168,107,.10), transparent 60%);
+    padding:clamp(26px,5vw,72px) clamp(18px,4vw,44px) 90px;
+  }
+  /* film grain */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
+  }
+  .wrap{max-width:1080px;margin:0 auto;position:relative;z-index:2}
+
+  /* ---------- header ---------- */
+  header{margin-bottom:clamp(34px,5vw,58px);opacity:0;animation:rise 1s .05s forwards cubic-bezier(.16,1,.3,1)}
+  .eyebrow{
+    font-family:'Fraunces',serif;font-style:italic;font-size:14px;
+    letter-spacing:.04em;color:var(--gold);font-weight:400;
+    display:flex;align-items:center;gap:14px;margin-bottom:18px;
+  }
+  .eyebrow::before{content:"";width:44px;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+  h1{
+    font-family:'Fraunces',serif;font-weight:300;font-optical-sizing:auto;
+    font-size:clamp(44px,8.5vw,94px);line-height:.94;letter-spacing:-.025em;color:var(--cream);
+  }
+  h1 .it{font-style:italic;font-weight:400;color:var(--gold-soft)}
+  .rule{height:1px;background:var(--gold-line);margin:26px 0 18px;max-width:120px}
+  .sub{max-width:48ch;color:var(--cream-dim);font-size:15.5px;font-weight:350}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;grid-template-columns:minmax(300px,372px) 1fr;gap:clamp(22px,3vw,40px);align-items:start}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  /* ---------- form ---------- */
+  .panel{
+    background:linear-gradient(165deg,var(--surface2),var(--surface));
+    border:1px solid var(--gold-line);border-radius:20px;
+    padding:clamp(24px,3vw,32px);position:sticky;top:26px;
+    box-shadow:0 30px 60px -30px rgba(0,0,0,.7), inset 0 1px 0 rgba(236,230,214,.04);
+    opacity:0;animation:rise 1s .18s forwards cubic-bezier(.16,1,.3,1);
+  }
+  @media(max-width:860px){.panel{position:static}}
+  .panel h2{font-family:'Fraunces',serif;font-weight:400;font-size:23px;letter-spacing:-.01em}
+  .panel .note{font-size:13px;color:var(--muted);margin:6px 0 26px}
+
+  .field{margin-bottom:20px}
+  .field label{
+    display:block;font-size:11px;font-weight:600;margin-bottom:9px;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--gold);
+  }
+  .field .unit{color:var(--muted);font-weight:400;letter-spacing:.04em;text-transform:none}
+  input[type=number]{
+    width:100%;font-family:'Fraunces',serif;font-size:19px;color:var(--cream);
+    background:var(--bg2);border:1px solid var(--line);border-radius:11px;
+    padding:13px 16px;outline:none;transition:border-color .3s, box-shadow .3s;
+  }
+  input[type=number]::placeholder{color:#4f5a52;font-style:italic}
+  input[type=number]:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(203,168,107,.12)}
+  input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .seg button{
+    font-family:'Pretendard Variable';font-size:14px;font-weight:500;cursor:pointer;
+    background:transparent;border:none;padding:13px;color:var(--muted);
+    transition:all .3s;position:relative;
+  }
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:linear-gradient(180deg,rgba(203,168,107,.18),rgba(203,168,107,.06));color:var(--gold-soft)}
+
+  select{
+    width:100%;font-family:'Pretendard Variable';font-size:15px;color:var(--cream);
+    background:var(--bg2);border:1px solid var(--line);border-radius:11px;
+    padding:13px 16px;outline:none;cursor:pointer;appearance:none;transition:border-color .3s;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23CBA86B' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 16px center;
+  }
+  select:focus{border-color:var(--gold)}
+  option{background:#15211B;color:var(--cream)}
+
+  .calc-btn{
+    width:100%;margin-top:8px;font-family:'Fraunces',serif;font-size:17px;font-weight:500;letter-spacing:.01em;
+    color:#1A140A;background:linear-gradient(135deg,var(--gold-soft),var(--gold));
+    border:none;border-radius:12px;padding:16px;cursor:pointer;
+    transition:transform .25s cubic-bezier(.16,1,.3,1), box-shadow .25s;
+    box-shadow:0 14px 30px -12px rgba(203,168,107,.55);
+  }
+  .calc-btn:hover{transform:translateY(-2px);box-shadow:0 20px 40px -14px rgba(203,168,107,.7)}
+  .calc-btn:active{transform:translateY(0)}
+
+  /* ---------- results ---------- */
+  .results{opacity:0;animation:rise 1s .3s forwards cubic-bezier(.16,1,.3,1)}
+  .empty{
+    border:1px solid var(--line);border-radius:20px;padding:72px 30px;text-align:center;
+    background:linear-gradient(165deg,var(--surface2),var(--surface));
+  }
+  .empty .mark{font-family:'Fraunces',serif;font-style:italic;font-size:60px;color:var(--gold);opacity:.35;line-height:1}
+  .empty p{margin-top:20px;font-size:14.5px;color:var(--muted);line-height:1.7}
+  .hidden{display:none}
+
+  /* ---------- BMI dial hero ---------- */
+  .bmi-card{
+    background:linear-gradient(165deg,var(--surface2),var(--surface));
+    border:1px solid var(--gold-line);border-radius:20px;
+    padding:clamp(24px,3vw,36px) clamp(20px,3vw,40px) clamp(28px,3vw,40px);
+    box-shadow:0 30px 60px -30px rgba(0,0,0,.7), inset 0 1px 0 rgba(236,230,214,.04);
+    margin-bottom:18px;position:relative;overflow:hidden;
+  }
+  .bmi-eyebrow{
+    font-family:'Fraunces',serif;font-style:italic;font-size:13px;color:var(--gold);
+    text-align:center;letter-spacing:.05em;
+  }
+  .dial-wrap{position:relative;max-width:380px;margin:6px auto 0}
+  .dial{width:100%;height:auto;display:block;overflow:visible}
+  .dial-center{
+    position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);text-align:center;width:100%;
+  }
+  .bmi-val{font-family:'Fraunces',serif;font-weight:300;font-size:clamp(54px,13vw,76px);line-height:.9;color:var(--cream);letter-spacing:-.02em}
+  .bmi-val-label{font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+  .ends{display:flex;justify-content:space-between;font-family:'Fraunces',serif;font-size:13px;color:var(--muted);margin-top:-8px;padding:0 6px}
+  .bmi-tag{
+    display:block;text-align:center;margin:18px auto 0;width:fit-content;
+    padding:8px 22px;border-radius:999px;font-family:'Fraunces',serif;font-weight:500;font-size:16px;
+    color:var(--cream);border:1px solid var(--gold-line);
+  }
+  .bmi-desc{text-align:center;font-size:14px;color:var(--cream-dim);margin-top:14px;max-width:42ch;margin-left:auto;margin-right:auto;line-height:1.65}
+
+  /* dial pieces */
+  .track{fill:none;stroke:rgba(236,230,214,.08);stroke-width:13;stroke-linecap:round}
+  .value-arc{fill:none;stroke-width:13;stroke-linecap:round;transition:stroke-dashoffset 1.4s cubic-bezier(.16,1,.3,1), stroke .8s}
+  .tick{stroke:rgba(203,168,107,.45);stroke-width:1.5}
+  #needle{transform-box:view-box;transform-origin:160px 168px;transform:rotate(-180deg);transition:transform 1.4s cubic-bezier(.16,1,.3,1)}
+  .needle-dot{fill:var(--gold-soft);filter:drop-shadow(0 0 7px rgba(220,195,147,.85))}
+  .needle-ring{fill:none;stroke:rgba(220,195,147,.4);stroke-width:1.5}
+
+  /* ---------- metrics ---------- */
+  .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  @media(max-width:520px){.metrics{grid-template-columns:1fr}}
+  .metric{
+    background:linear-gradient(165deg,var(--surface2),var(--surface));
+    border:1px solid var(--line);border-radius:16px;padding:22px 24px;
+    box-shadow:inset 0 1px 0 rgba(236,230,214,.04);position:relative;overflow:hidden;
+  }
+  .metric::before{content:"";position:absolute;left:0;top:0;width:100%;height:1px;background:linear-gradient(90deg,var(--gold-line),transparent 70%)}
+  .m-label{font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:8px}
+  .m-en{font-family:'Fraunces',serif;font-style:italic;text-transform:none;letter-spacing:0;color:var(--muted);font-weight:400;font-size:12px}
+  .m-val{font-family:'Fraunces',serif;font-weight:300;font-size:38px;line-height:1;margin-top:14px;color:var(--cream);letter-spacing:-.01em}
+  .m-val small{font-size:15px;color:var(--muted);font-family:'Pretendard Variable';margin-left:5px;font-weight:400}
+  .m-foot{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.55}
+  .metric.span2{grid-column:1 / -1}
+
+  .bar{height:5px;background:rgba(236,230,214,.08);border-radius:999px;margin-top:16px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-soft));border-radius:999px;transition:width 1.4s cubic-bezier(.16,1,.3,1)}
+
+  .disclaimer{
+    margin-top:28px;font-size:12px;color:var(--muted);line-height:1.7;
+    padding:18px 20px;border:1px solid var(--line);border-radius:14px;
+    background:rgba(203,168,107,.04);
+  }
+  .disclaimer b{color:var(--gold);font-weight:600;font-style:normal}
+
+  @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+  .count{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Health Metrics — 건강 지표</div>
+    <h1>나를 위한<br><span class="it">건강 지표</span></h1>
+    <div class="rule"></div>
+    <p class="sub">키와 몸무게, 활동량 몇 가지만으로 BMI·표준 체중·기초대사량·일일 권장 수분량을 한 화면에서 우아하게 살펴보세요.</p>
+  </header>
+
+  <div class="grid">
+    <!-- INPUT -->
+    <section class="panel">
+      <h2>내 정보</h2>
+      <p class="note">모든 항목을 채운 뒤 계산해 주세요.</p>
+
+      <div class="field">
+        <label>성별</label>
+        <div class="seg" id="sex">
+          <button type="button" data-v="male" class="on">남성</button>
+          <button type="button" data-v="female">여성</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>나이 <span class="unit">만 나이</span></label>
+        <input type="number" id="age" placeholder="30" min="1" max="120">
+      </div>
+
+      <div class="field">
+        <label>키 <span class="unit">cm</span></label>
+        <input type="number" id="height" placeholder="170" min="50" max="250">
+      </div>
+
+      <div class="field">
+        <label>몸무게 <span class="unit">kg</span></label>
+        <input type="number" id="weight" placeholder="65" min="10" max="400">
+      </div>
+
+      <div class="field">
+        <label>활동 수준</label>
+        <select id="activity">
+          <option value="1.2">거의 안 함 · 좌식 생활</option>
+          <option value="1.375">가벼운 활동 · 주 1–3회 운동</option>
+          <option value="1.55" selected>보통 활동 · 주 3–5회 운동</option>
+          <option value="1.725">활발한 활동 · 주 6–7회 운동</option>
+          <option value="1.9">매우 활발 · 육체노동·하루 2회</option>
+        </select>
+      </div>
+
+      <button class="calc-btn" id="go">지표 계산하기</button>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="results">
+      <div class="empty" id="empty">
+        <div class="mark">❦</div>
+        <p>정보를 입력하면 이곳에<br>당신의 건강 지표가 펼쳐집니다.</p>
+      </div>
+
+      <div id="out" class="hidden">
+        <!-- BMI dial -->
+        <div class="bmi-card">
+          <div class="bmi-eyebrow">체질량지수 · Body Mass Index</div>
+          <div class="dial-wrap">
+            <svg class="dial" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg">
+              <path id="track" class="track" d="M 32 168 A 128 128 0 0 1 288 168" pathLength="100"/>
+              <path id="valueArc" class="value-arc" d="M 32 168 A 128 128 0 0 1 288 168"
+                    pathLength="100" stroke="var(--sage)"
+                    stroke-dasharray="100" stroke-dashoffset="100"/>
+              <g id="ticks"></g>
+              <g id="needle">
+                <circle class="needle-ring" cx="288" cy="168" r="13"/>
+                <circle class="needle-dot" cx="288" cy="168" r="6.5"/>
+              </g>
+            </svg>
+            <div class="dial-center">
+              <div class="bmi-val-label">BMI</div>
+              <div class="bmi-val count" id="bmiVal">0.0</div>
+            </div>
+          </div>
+          <div class="ends"><span>15</span><span>40＋</span></div>
+          <span class="bmi-tag" id="bmiTag">—</span>
+          <p class="bmi-desc" id="bmiDesc"></p>
+        </div>
+
+        <!-- metrics -->
+        <div class="metrics">
+          <div class="metric">
+            <div class="m-label">표준 체중 <span class="m-en">Ideal</span></div>
+            <div class="m-val"><span class="count" id="idealLow">0</span><span style="color:var(--muted)"> – </span><span class="count" id="idealHigh">0</span><small>kg</small></div>
+            <div class="m-foot">정상 BMI(18.5–22.9) 기준 범위</div>
+          </div>
+
+          <div class="metric">
+            <div class="m-label">기초대사량 <span class="m-en">BMR</span></div>
+            <div class="m-val"><span class="count" id="bmr">0</span><small>kcal</small></div>
+            <div class="m-foot">가만히 있어도 소모하는 하루 열량</div>
+          </div>
+
+          <div class="metric span2">
+            <div class="m-label">하루 활동 대사량 <span class="m-en">TDEE</span></div>
+            <div class="m-val"><span class="count" id="tdee">0</span><small>kcal / 일</small></div>
+            <div class="m-foot">현재 활동량으로 체중을 유지하는 데 필요한 대략적 하루 열량입니다.</div>
+          </div>
+
+          <div class="metric span2">
+            <div class="m-label">권장 수분 섭취 <span class="m-en">Hydration</span></div>
+            <div class="m-val"><span class="count" id="water">0.0</span><small>L / 일</small></div>
+            <div class="m-foot">체중 기준 추정치 · 운동량과 기온에 따라 늘려주세요.</div>
+            <div class="bar"><i id="waterBar" style="width:0%"></i></div>
+          </div>
+        </div>
+
+        <div class="disclaimer">
+          <b>참고</b> &nbsp;이 결과는 일반 공식(BMI, Mifflin–St Jeor)에 기반한 추정치이며 의학적 진단이나 조언을 대신하지 않습니다. 건강 상태나 목표 체중에 관한 결정은 의사·전문가와 상담하시길 권합니다.
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let sex = 'male';
+
+  $('sex').addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b) return;
+    [...$('sex').children].forEach(c => c.classList.remove('on'));
+    b.classList.add('on'); sex = b.dataset.v;
+  });
+
+  // --- dial geometry ---
+  const CX = 160, CY = 168, R = 128;
+  const BMIN = 15, BMAX = 40, SPAN = BMAX - BMIN;
+  const angOf = b => 180 - (Math.min(Math.max(b,BMIN),BMAX) - BMIN)/SPAN * 180; // degrees, 180→0
+
+  // boundary ticks
+  (function buildTicks(){
+    const g = $('ticks');
+    [18.5, 23, 25, 30].forEach(v => {
+      const a = angOf(v) * Math.PI/180;
+      const x1 = CX + (R-10)*Math.cos(a), y1 = CY - (R-10)*Math.sin(a);
+      const x2 = CX + (R+10)*Math.cos(a), y2 = CY - (R+10)*Math.sin(a);
+      const ln = document.createElementNS('http://www.w3.org/2000/svg','line');
+      ln.setAttribute('x1',x1.toFixed(1)); ln.setAttribute('y1',y1.toFixed(1));
+      ln.setAttribute('x2',x2.toFixed(1)); ln.setAttribute('y2',y2.toFixed(1));
+      ln.setAttribute('class','tick');
+      g.appendChild(ln);
+    });
+  })();
+
+  function animateVal(el, target, decimals=0){
+    const dur = 1100, start = performance.now();
+    function frame(now){
+      const t = Math.min((now-start)/dur, 1);
+      const e = 1 - Math.pow(1-t, 3);
+      el.textContent = (target*e).toFixed(decimals);
+      if(t<1) requestAnimationFrame(frame); else el.textContent = target.toFixed(decimals);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function classify(bmi){
+    if(bmi < 18.5) return {tag:'저체중', color:'var(--blue)',       desc:'표준 체중보다 가벼운 편입니다. 균형 잡힌 식사로 건강하게 채워보세요.'};
+    if(bmi < 23)   return {tag:'정상',   color:'var(--sage)',       desc:'건강한 체중 범위에 있습니다. 지금의 좋은 생활 습관을 유지해 보세요.'};
+    if(bmi < 25)   return {tag:'비만 전단계', color:'var(--amber)',  desc:'정상보다 약간 높은 단계입니다. 활동량과 식습관을 가볍게 점검해 보세요.'};
+    if(bmi < 30)   return {tag:'비만 1단계', color:'var(--terra)',   desc:'규칙적인 운동과 균형 잡힌 식사로 관리가 권장되는 단계입니다.'};
+    return            {tag:'비만 2단계', color:'var(--terra-deep)', desc:'전문가와 상담하여 체계적인 건강 관리 계획을 세우는 것이 좋습니다.'};
+  }
+
+  function calculate(){
+    const age = parseFloat($('age').value);
+    const h   = parseFloat($('height').value);
+    const w   = parseFloat($('weight').value);
+    const act = parseFloat($('activity').value);
+
+    if(!age || !h || !w || age<=0 || h<=0 || w<=0){
+      alert('나이, 키, 몸무게를 모두 입력해 주세요.');
+      return;
+    }
+
+    const hm = h/100;
+    const bmi  = w/(hm*hm);
+    const bmr  = sex==='male' ? 10*w + 6.25*h - 5*age + 5
+                              : 10*w + 6.25*h - 5*age - 161;
+    const tdee = bmr*act;
+    const idealLow = 18.5*hm*hm, idealHigh = 22.9*hm*hm;
+    const water = w*0.033;
+    const c = classify(bmi);
+
+    $('empty').classList.add('hidden');
+    $('out').classList.remove('hidden');
+
+    animateVal($('bmiVal'), bmi, 1);
+    $('bmiTag').textContent = c.tag;
+    $('bmiTag').style.color = c.color;
+    $('bmiTag').style.borderColor = c.color;
+    $('bmiDesc').textContent = c.desc;
+
+    // dial fill + needle
+    const pct = (Math.min(Math.max(bmi,BMIN),BMAX) - BMIN)/SPAN * 100;
+    requestAnimationFrame(()=>{
+      const arc = $('valueArc');
+      arc.setAttribute('stroke', c.color);
+      arc.style.strokeDashoffset = (100 - pct);
+      $('needle').style.transform = `rotate(${-angOf(bmi)}deg)`;
+    });
+
+    animateVal($('idealLow'), idealLow, 1);
+    animateVal($('idealHigh'), idealHigh, 1);
+    animateVal($('bmr'), Math.round(bmr));
+    animateVal($('tdee'), Math.round(tdee));
+    animateVal($('water'), water, 1);
+    requestAnimationFrame(()=>{ $('waterBar').style.width = Math.min(water/3*100,100)+'%'; });
+
+    $('out').scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+
+  $('go').addEventListener('click', calculate);
+  ['age','height','weight'].forEach(id=>{
+    $(id).addEventListener('keydown', e=>{ if(e.key==='Enter') calculate(); });
+  });
+</script>
+</body>
+</html>
